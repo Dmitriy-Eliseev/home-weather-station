@@ -1,0 +1,11 @@
+# email-whitelist.conf.example - weather-mail
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+# /etc/email-whitelist.conf - белый список отправителей weather-mail
+# Один адрес на строку. Регистр не важен. Пустые строки и # - комментарии.
+# Письма от всех остальных адресов удаляются без ответа.
+# Файл читается при каждом опросе ящика, перезапуск службы не нужен.
+
+user@example.com
+#second.user@example.org

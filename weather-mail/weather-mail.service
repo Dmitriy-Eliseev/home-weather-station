@@ -1,0 +1,38 @@
+# weather-mail.service - weather-mail
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+[Unit]
+Description=weather-mail: e-mail interface of the weather station
+Documentation=file:/etc/weather-mail.conf
+After=network-online.target
+Wants=network-online.target
+RequiresMountsFor=/weather_fs
+
+[Service]
+# Type=notify + WatchdogSec: программа сама шлёт READY=1 и WATCHDOG=1 (sd_notify).
+# Если она зависнет и не пришлёт WATCHDOG=1 за 300 с, systemd убьёт и перезапустит её.
+Type=notify
+NotifyAccess=main
+WatchdogSec=300
+ExecStart=@BINDIR@/weather-mail
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=10
+# код 2 - ошибка конфигурации: перезапуск бессмыслен
+RestartPreventExitStatus=2
+TimeoutStopSec=30
+
+# Ограничения, чтобы не нагружать маленький сервер
+Nice=5
+MemoryMax=256M
+
+# Защита. Для запуска не от root задайте User=/Group= с доступом на чтение
+# к /weather_fs/weather_data.db, /weather_station_archive и /weather_station_plot_archive.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,31 @@
+# Собранные программы (Makefile собирает их прямо в каталоге проекта)
+/weather-server/weather-server
+/weather-log/weather-log
+/weather-plot/weather-plot
+/weather-reporter/weather-reporter
+/weather-base/weather-base
+*.o
+
+# Python
+__pycache__/
+*.pyc
+
+# Настоящие настройки и секреты (в репозитории только *.example)
+client.ini
+sdkconfig.secrets
+*.jks
+*.keystore
+local.properties
+
+# Базы данных и результаты работы
+*.db
+*.log
+
+# Сборка прошивки и Android-приложения
+build/
+.gradle/
+.idea/
+*.iml
+sdkconfig
+sdkconfig.old
+/esp32-s2_weather-station_v3/test/test_core

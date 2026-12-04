@@ -1,0 +1,25 @@
+# client.ini.example - weather-db-client
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+# Настройки клиента get_weather_db.py (права 600: файл содержит пароль)
+
+[client]
+# Адрес почтового ящика weather-mail (куда отправлять запрос)
+weather_address = weather-station@example.com
+
+# Ящик ЭТОГО проекта: его адрес должен быть в /etc/email-whitelist.conf на сервере станции.
+# Запрос уходит с него, ответ приходит в него.
+[smtp]
+host = smtp.gmail.com
+security = ssl
+username = project@example.com
+password = xxxx xxxx xxxx xxxx
+#from_address = project@example.com
+
+[imap]
+host = imap.gmail.com
+security = ssl
+username = project@example.com
+password = xxxx xxxx xxxx xxxx
+#folder = INBOX

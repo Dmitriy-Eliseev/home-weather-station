@@ -1,0 +1,118 @@
+#!/bin/bash
+# Program:   weather-archive-daily
+# File:      weather-archive-daily
+# Created:   2026-11-17
+#
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+# weather-archive-daily - ежедневное заполнение архивов погодной станции.
+#
+#   1. текстовый отчёт за сутки   -> /weather_station_archive/ГГГГ-ММ-ДД.txt   (weather-reporter)
+#   2. четыре графика за сутки    -> /weather_station_plot_archive/ГГГГ-ММ-ДД/ (weather-plot)
+#
+# Запускается таймером systemd weather-archive-daily.timer в 23:59:55, но можно и вручную:
+#
+#   weather-archive-daily               архивировать текущие сутки (по состоянию на сейчас)
+#   weather-archive-daily 2026-11-15    заново построить архив за указанные сутки
+#
+# Если запуск почему-то задержался и начался в первые 5 минут после полуночи, архивируются
+# прошедшие сутки, а не только что начавшиеся.
+#
+# Шаги независимы: если отчёт не получился, графики всё равно строятся (и наоборот).
+# Код возврата: 0 - всё сделано, 1 - хотя бы один шаг не удался, 2 - неверные аргументы.
+#
+# Пути можно переопределить переменными окружения:
+#   REPORTER, PLOTTER, DB_PATH, REPORT_DIR, PLOT_DIR
+# (ARCHIVE_NOW - Epoch Time "сейчас", только для тестов)
+
+REPORTER="${REPORTER:-/usr/local/bin/weather-reporter}"
+PLOTTER="${PLOTTER:-/usr/local/bin/weather-plot}"
+DB_PATH="${DB_PATH:-/weather_fs/weather_data.db}"
+REPORT_DIR="${REPORT_DIR:-/weather_station_archive}"
+PLOT_DIR="${PLOT_DIR:-/weather_station_plot_archive}"
+
+usage() {
+    # Справка - первый блок комментариев после заголовка с лицензией
+    awk 'f == 0 { if ($0 ~ /^# SPDX-License-Identifier/) f = 1; next }
+         f == 1 { f = 2; if ($0 == "") next }
+         /^#/ { sub(/^# ?/, ""); print; next }
+         { exit }' "$0"
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+esac
+if (( $# > 1 )); then
+    usage >&2
+    exit 2
+fi
+
+NOW="${ARCHIVE_NOW:-$(date +%s)}"
+RANGE=0
+
+if (( $# == 1 )); then
+    DAY=$(date -d "$1" +%F 2>/dev/null)
+    if [[ ! $1 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ || "$DAY" != "$1" ]]; then
+        echo "Ошибка: дата должна быть в формате ГГГГ-ММ-ДД (существующая): $1" >&2
+        exit 2
+    fi
+    RANGE=1
+else
+    DAY=$(date -d "@$NOW" +%F)
+    if [[ $(date -d "@$NOW" +%H%M) < 0005 ]]; then
+        DAY=$(date -d "@$((NOW - 3600))" +%F)
+        RANGE=1
+        echo "Запуск после полуночи: архивируются прошедшие сутки $DAY"
+    fi
+fi
+
+if [[ ! -x "$REPORTER" ]]; then
+    echo "Ошибка: программа $REPORTER не найдена или не исполняема." >&2
+    exit 1
+fi
+if [[ ! -x "$PLOTTER" ]]; then
+    echo "Ошибка: программа $PLOTTER не найдена или не исполняема." >&2
+    exit 1
+fi
+if [[ ! -r "$DB_PATH" ]]; then
+    echo "Ошибка: база данных $DB_PATH не найдена или недоступна для чтения." >&2
+    exit 1
+fi
+
+REPORT_FILE="$REPORT_DIR/$DAY.txt"
+PLOT_SUBDIR="$PLOT_DIR/$DAY"
+mkdir -p "$REPORT_DIR" "$PLOT_SUBDIR" || { echo "Ошибка: не удалось создать каталоги архива." >&2; exit 1; }
+
+rc=0
+
+echo "Отчёт за $DAY: $REPORT_FILE"
+if (( RANGE )); then
+    START=$(date -d "$DAY 00:00:00" +%s)
+    # начало следующих суток: через 36 часов после полуночи всегда следующая дата (даже при переводе часов)
+    NEXT_DAY=$(date -d "@$((START + 36 * 3600))" +%F)
+    END=$(date -d "$NEXT_DAY 00:00:00" +%s)
+    "$REPORTER" range "$START" "$END" "$DB_PATH" "$REPORT_FILE"
+else
+    "$REPORTER" today "$DB_PATH" "$REPORT_FILE"
+fi
+st=$?
+if (( st != 0 )); then
+    echo "Ошибка: weather-reporter завершился с кодом $st." >&2
+    rc=1
+fi
+
+echo "Графики за $DAY: $PLOT_SUBDIR"
+"$PLOTTER" all day "$DAY" "$DB_PATH" -O "$PLOT_SUBDIR"
+st=$?
+if (( st != 0 )); then
+    echo "Ошибка: weather-plot завершился с кодом $st." >&2
+    rc=1
+fi
+
+if (( rc == 0 )); then
+    echo "Архив за $DAY готов."
+else
+    echo "Архив за $DAY заполнен не полностью." >&2
+fi
+exit $rc

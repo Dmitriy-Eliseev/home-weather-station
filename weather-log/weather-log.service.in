@@ -1,0 +1,48 @@
+# weather-log.service.in - weather-log
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+[Unit]
+Description=Weather station message log receiver (TCP 8752 -> text file)
+After=local-fs.target network.target
+RequiresMountsFor=/weather_fs
+StartLimitIntervalSec=0
+
+[Service]
+# Type=notify: программа сообщает systemd о готовности (READY=1) и из главного цикла
+# регулярно присылает WATCHDOG=1. Зависание цикла = нет сигналов = перезапуск.
+Type=notify
+NotifyAccess=main
+# Все настройки (порт, адрес станции, файл) - в /etc/weather-log.conf
+ExecStart=@BINDIR@/weather-log
+SyslogIdentifier=weather-log
+
+# Тот же пользователь, что и у weather-server: файлы в /weather_fs принадлежат ему
+User=weather_station
+Group=weather_station
+
+WatchdogSec=60
+Restart=always
+RestartSec=5
+TimeoutStartSec=30
+TimeoutStopSec=15
+
+MemoryMax=32M
+TasksMax=4
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+# Если в weather-log.conf указан файл вне /weather_fs, добавьте его каталог сюда
+ReadWritePaths=/weather_fs
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

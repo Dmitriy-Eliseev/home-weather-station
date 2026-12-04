@@ -1,0 +1,56 @@
+# weather-bot.conf.example - weather-bot
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+# /etc/weather-bot.conf — настройки weather-bot
+#
+# В файле лежит токен бота, поэтому права должны быть 600 (chmod 600 /etc/weather-bot.conf).
+# Комментарии — только отдельными строками, начинающимися с #.
+# Все параметры, кроме token, необязательны: ниже показаны значения по умолчанию.
+
+[telegram]
+# Токен от @BotFather (обязательно), например: 123456789:AAE...
+token =
+
+[paths]
+#db = /weather_fs/weather_data.db
+#reporter = /usr/local/bin/weather-reporter
+#plotter = /usr/local/bin/weather-plot
+#text_archive = /weather_station_archive
+#plot_archive = /weather_station_plot_archive
+#whitelist = /etc/telegram-whitelist.conf
+#tmp_dir = /tmp/weather-bot
+
+[general]
+# Таймаут одного запуска weather-reporter / weather-plot, секунды
+#tool_timeout = 60
+# yes — подробный отчёт (weather-reporter -D), no — простой, как в архиве
+#detailed_report = no
+# Через сколько минут без новых записей «Погода сейчас» предупреждает об отключении станции
+#stale_minutes = 10
+# Сообщения старше N секунд (накопились, пока бот был недоступен) пропускаются; 0 — не пропускать
+#max_update_age = 600
+# DEBUG, INFO, WARNING, ERROR (логи идут в journald, на флешку бот ничего не пишет)
+#log_level = INFO
+
+[proxy]
+# Бот ходит в Telegram напрямую. Если не получается, он ищет рабочие прокси.
+# yes — искать бесплатные прокси в публичных списках; no — не использовать
+#free_proxies = yes
+# Собственные прокси (надёжнее бесплатных, используются в первую очередь).
+# Через пробел или запятую: socks5://host:port, socks5://user:pass@host:port, http://host:port
+#static_proxies =
+# Дополнительные списки бесплатных прокси: по одному на строку «схема https://адрес»
+#extra_sources =
+#    socks5 https://example.org/socks5.txt
+# Сколько рабочих прокси держать в пуле / при каком количестве пополнять пул
+#pool_target = 10
+#pool_min = 3
+# Одновременных проверок и максимум кандидатов за проход (на 1 ГБ ОЗУ значения по умолчанию безопасны)
+#check_concurrency = 40
+#max_candidates = 800
+# Таймаут проверки одного прокси, секунды; на сколько секунд исключать упавший прокси
+#check_timeout = 8
+#ban_seconds = 900
+# Как часто (секунды) проверять, не вернулся ли прямой доступ
+#direct_probe_interval = 300

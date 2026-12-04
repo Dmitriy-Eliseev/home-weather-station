@@ -1,0 +1,30 @@
+# weather-bot.service.in - weather-bot
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+[Unit]
+Description=Telegram-бот метеостанции (weather-bot)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStart=@BINARY@ --config @CONF@
+Restart=always
+RestartSec=10
+# Watchdog: бот шлёт systemd сигнал «жив» каждые WatchdogSec/2. Если цикл опроса Telegram
+# или event loop завис и сигналов нет 2 минуты, systemd перезапускает бота.
+WatchdogSec=120
+Nice=5
+MemoryMax=256M
+# Защита системы (как у weather-archive-daily). /tmp остаётся доступным для записи.
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+# Бот работает от root, потому что weather-reporter в режиме workday читает
+# /etc/weather-mail.conf. Если этот файл доступен другому пользователю, можно указать
+# User=... (он должен читать базу, архивы и /etc/weather-bot.conf).
+
+[Install]
+WantedBy=multi-user.target

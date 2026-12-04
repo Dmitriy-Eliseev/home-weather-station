@@ -1,0 +1,149 @@
+# Kconfig.projbuild - esp32-s2_weather-station_v3
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+menu "Weather station v3"
+
+    menu "Wi-Fi и сервер"
+        config WS_WIFI_SSID
+            string "Имя сети Wi-Fi (SSID)"
+            default ""
+            help
+                Лучше не вводить здесь, а положить в sdkconfig.secrets (см. README).
+
+        config WS_WIFI_PASSWORD
+            string "Пароль Wi-Fi"
+            default ""
+
+        config WS_HOSTNAME
+            string "Имя станции в сети"
+            default "weather-station"
+
+        config WS_SERVER_IP
+            string "IP-адрес weather-server"
+            default "192.168.3.100"
+
+        config WS_SERVER_PORT
+            int "TCP-порт weather-server (данные измерений)"
+            default 8751
+            range 1 65535
+
+        config WS_LOG_PORT
+            int "TCP-порт weather-log (служебные сообщения станции)"
+            default 8752
+            range 1 65535
+
+        config WS_LOG_ENABLE
+            bool "Отправлять служебные сообщения на weather-log"
+            default y
+            help
+                Сообщения уходят на тот же IP, что и данные (WS_SERVER_IP), только при подключённом Wi-Fi
+                и без проверки доставки.
+
+        config WS_NTP_SERVER_1
+            string "NTP-сервер 1"
+            default "192.168.3.100"
+
+        config WS_NTP_SERVER_2
+            string "NTP-сервер 2 (резервный, пусто = не использовать)"
+            default "2.ru.pool.ntp.org"
+
+        config WS_NTP_SERVER_3
+            string "NTP-сервер 3 (резервный, пусто = не использовать)"
+            default "ntp3.ntp-servers.net"
+
+        config WS_MIN_VALID_TIME
+            int "Самое раннее правдоподобное время (Unix time)"
+            default 1767225600
+            help
+                Всё, что раньше (по умолчанию 1 января 2026), считается неверным временем.
+    endmenu
+
+    menu "Измерения"
+        config WS_SAMPLES
+            int "Замеров в одном окне усреднения"
+            default 30
+            range 5 100
+
+        config WS_SAMPLE_INTERVAL_MS
+            int "Интервал между замерами, мс"
+            default 2000
+            range 1000 10000
+
+        config WS_CYCLE_PERIOD_S
+            int "Период отправки данных, с"
+            default 120
+            range 20 3600
+
+        config WS_MIN_VALID_SAMPLES
+            int "Минимум годных замеров в окне (иначе значение = NAN)"
+            default 10
+            range 3 100
+
+        config WS_DS18B20_BITS
+            int "Разрядность DS18B20 (9..12)"
+            default 12
+            range 9 12
+
+        config WS_HTU21D_RH_TEMP_COMP
+            bool "Поправка влажности HTU21D на температуру (по даташиту)"
+            default n
+            help
+                Добавляет к влажности (25 - T) * -0.15 %RH. Меняет значения по сравнению
+                со старой прошивкой (при 0 °C примерно на 3.75 %RH), поэтому по умолчанию выключено.
+    endmenu
+
+    menu "Выводы (GPIO)"
+        config WS_GPIO_DS18B20
+            int "DS18B20 (1-Wire)"
+            default 4
+
+        config WS_GPIO_BMP_SDA
+            int "BMP280 SDA (I2C0)"
+            default 8
+
+        config WS_GPIO_BMP_SCL
+            int "BMP280 SCL (I2C0)"
+            default 9
+
+        config WS_BMP280_ADDR
+            hex "Адрес BMP280 на шине"
+            default 0x76
+
+        config WS_GPIO_HTU_SDA
+            int "HTU21D SDA (I2C1)"
+            default 36
+
+        config WS_GPIO_HTU_SCL
+            int "HTU21D SCL (I2C1)"
+            default 35
+
+        config WS_GPIO_LED_DATA
+            int "Светодиод измерений"
+            default 15
+
+        config WS_GPIO_LED_TRX
+            int "Светодиод связи"
+            default 5
+    endmenu
+
+    menu "Защита от зависаний"
+        config WS_MAX_PACKET_AGE_S
+            int "Максимальный возраст пакета при отправке, с"
+            default 130
+            range 10 3600
+            help
+                Сервер подменяет метку времени пакета на своё время, если она расходится
+                с часами сервера больше допуска (по умолчанию 150 с). Поэтому устаревший пакет
+                лучше не отправлять, чем записать в базу с чужим временем.
+
+        config WS_MAX_WIFI_OFFLINE_S
+            int "Перезагрузка, если Wi-Fi недоступен дольше, с (0 = не перезагружать)"
+            default 900
+
+        config WS_MAX_NO_SEND_S
+            int "Перезагрузка, если ни один пакет не ушёл дольше, с (0 = не перезагружать)"
+            default 3600
+    endmenu
+
+endmenu

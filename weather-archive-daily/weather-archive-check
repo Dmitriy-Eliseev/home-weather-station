@@ -1,0 +1,137 @@
+#!/bin/bash
+# Program:   weather-archive-daily
+# File:      weather-archive-check
+# Created:   2026-11-17
+#
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+# weather-archive-check - проверка архива за вчерашние сутки после включения сервера.
+#
+# Запускается службой systemd weather-archive-check.service один раз после загрузки,
+# когда время синхронизировано по NTP (time-sync.target). Нужна на случай, когда питание
+# было отключено в 23:59:55 и ежедневный weather-archive-daily не сработал.
+#
+#   weather-archive-check               проверить вчерашние сутки
+#   weather-archive-check 2026-11-15    проверить указанные сутки
+#
+# Порядок работы:
+#   1. архив за сутки полный (непустой текстовый отчёт и все 4 графика) - ничего не делаем;
+#   2. архива нет или он неполный, а в базе за эти сутки есть записи - вызываем
+#      weather-archive-daily ГГГГ-ММ-ДД (он строит и отчёт, и графики);
+#   3. в базе за эти сутки записей нет - ничего не делаем (архив создать не из чего).
+#
+# Код возврата: 0 - всё в порядке (архив был, создан или создавать не из чего),
+#               1 - ошибка (нет базы/программы, архив не удалось создать, время не синхронизировано),
+#               2 - неверные аргументы.
+#
+# Переменные окружения (для настройки и тестов):
+#   ARCHIVER, DB_PATH, REPORT_DIR, PLOT_DIR, MIN_DATE (раньше этой даты часы считаются
+#   несинхронизированными, по умолчанию 2026-01-01), ARCHIVE_NOW (Epoch Time "сейчас", для тестов)
+
+ARCHIVER="${ARCHIVER:-/usr/local/bin/weather-archive-daily}"
+DB_PATH="${DB_PATH:-/weather_fs/weather_data.db}"
+REPORT_DIR="${REPORT_DIR:-/weather_station_archive}"
+PLOT_DIR="${PLOT_DIR:-/weather_station_plot_archive}"
+MIN_DATE="${MIN_DATE:-2026-01-01}"
+PLOT_FILES=(temperature_ds18b20.png pressure_bmp280.png humidity_htu21d.png temperature_bmp280_htu21d.png)
+
+usage() {
+    # Справка - первый блок комментариев после заголовка с лицензией
+    awk 'f == 0 { if ($0 ~ /^# SPDX-License-Identifier/) f = 1; next }
+         f == 1 { f = 2; if ($0 == "") next }
+         /^#/ { sub(/^# ?/, ""); print; next }
+         { exit }' "$0"
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+esac
+if (( $# > 1 )); then
+    usage >&2
+    exit 2
+fi
+
+NOW="${ARCHIVE_NOW:-$(date +%s)}"
+TODAY=$(date -d "@$NOW" +%F)
+
+if (( $# == 1 )); then
+    DAY=$(date -d "$1" +%F 2>/dev/null)
+    if [[ ! $1 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ || "$DAY" != "$1" ]]; then
+        echo "Ошибка: дата должна быть в формате ГГГГ-ММ-ДД (существующая): $1" >&2
+        exit 2
+    fi
+else
+    # предыдущая дата по календарю (не "NOW - 24 часа": так надёжнее при переводе часов)
+    DAY=$(date -d "$TODAY 12:00 yesterday" +%F)
+fi
+
+# Часы без батарейки после включения показывают старую дату до синхронизации: по ним
+# нельзя решать, какие сутки были "вчера". Служба стартует после time-sync.target,
+# эта проверка - вторая линия защиты.
+if [[ "$TODAY" < "$MIN_DATE" ]]; then
+    echo "Ошибка: системное время ($TODAY) похоже на несинхронизированное, проверка отменена." >&2
+    exit 1
+fi
+if [[ "$DAY" > "$TODAY" || "$DAY" == "$TODAY" ]]; then
+    echo "Ошибка: сутки $DAY ещё не закончились, архивировать рано." >&2
+    exit 1
+fi
+
+if [[ ! -x "$ARCHIVER" ]]; then
+    echo "Ошибка: программа $ARCHIVER не найдена или не исполняема." >&2
+    exit 1
+fi
+if [[ ! -r "$DB_PATH" ]]; then
+    echo "Ошибка: база данных $DB_PATH не найдена или недоступна для чтения." >&2
+    exit 1
+fi
+
+# --- 1. есть ли архив за сутки ---
+missing=()
+[[ -s "$REPORT_DIR/$DAY.txt" ]] || missing+=("отчёт $DAY.txt")
+for f in "${PLOT_FILES[@]}"; do
+    [[ -s "$PLOT_DIR/$DAY/$f" ]] || missing+=("график $f")
+done
+if (( ${#missing[@]} == 0 )); then
+    echo "Архив за $DAY уже есть, ничего делать не нужно."
+    exit 0
+fi
+echo "Архив за $DAY неполный, не хватает: ${missing[*]}"
+
+# --- 2. есть ли данные в базе за сутки ---
+START=$(date -d "$DAY 00:00:00" +%s)
+NEXT_DAY=$(date -d "@$((START + 36 * 3600))" +%F)
+END=$(date -d "$NEXT_DAY 00:00:00" +%s)
+
+# Базу открываем только на чтение; python3 -I - изолированный режим интерпретатора.
+COUNT=$(python3 -I - "$DB_PATH" "$START" "$END" <<'PY'
+import sqlite3, sys, urllib.parse
+path, start, end = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+con = sqlite3.connect("file:" + urllib.parse.quote(path) + "?mode=ro", uri=True, timeout=30)
+try:
+    print(con.execute('SELECT COUNT(*) FROM "Sensors data" WHERE "Timestamp" >= ? AND "Timestamp" < ?',
+                      (start, end)).fetchone()[0])
+finally:
+    con.close()
+PY
+)
+if [[ ! $COUNT =~ ^[0-9]+$ ]]; then
+    echo "Ошибка: не удалось прочитать базу данных $DB_PATH." >&2
+    exit 1
+fi
+if (( COUNT == 0 )); then
+    echo "В базе нет записей за $DAY - архив создавать не из чего, ничего не делаем."
+    exit 0
+fi
+
+# --- 3. создаём архив ---
+echo "В базе $COUNT записей за $DAY, создаём архив."
+"$ARCHIVER" "$DAY"
+st=$?
+if (( st != 0 )); then
+    echo "Ошибка: weather-archive-daily завершился с кодом $st, архив за $DAY создан не полностью." >&2
+    exit 1
+fi
+echo "Архив за $DAY создан."
+exit 0

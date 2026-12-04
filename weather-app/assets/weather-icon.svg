@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Program:   weather-app
+  File:      weather-icon.svg
+  Created:   2026-12-02
+  Copyright (C) 2026 Dmitriy Eliseev
+  SPDX-License-Identifier: MIT
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="54" y1="0" x2="54" y2="108">
+      <stop offset="0" stop-color="#2C96F2"/>
+      <stop offset="1" stop-color="#72C8FF"/>
+    </linearGradient>
+    <linearGradient id="cloud" gradientUnits="userSpaceOnUse" x1="62" y1="47" x2="62" y2="84">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.35" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C9E0F7"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <rect width="108" height="108" fill="url(#sky)"/>
+    <g transform="translate(54 54) scale(0.92) translate(-54 -54)">
+      <path d="M27.8,56.5L21.8,60.0 M25.0,46.0L18.0,46.0 M27.8,35.5L21.8,32.0 M35.5,27.8L32.0,21.8 M46.0,25.0L46.0,18.0 M56.5,27.8L60.0,21.8 M64.2,35.5L70.2,32.0" fill="none" stroke="#FFD93B" stroke-width="4.4" stroke-linecap="round"/>
+      <path d="M30,46a16,16 0,1 1,32 0a16,16 0,1 1,-32 0z" fill="#FFB300"/>
+      <path d="M38,66a9,9 0,1 1,18 0a9,9 0,1 1,-18 0z M49,60a13,13 0,1 1,26 0a13,13 0,1 1,-26 0z M67,68a8,8 0,1 1,16 0a8,8 0,1 1,-16 0z M33,68h45a8,8 0,0 1,0 16h-45a8,8 0,0 1,0 -16z" fill="#104E8C" fill-opacity="0.2" transform="translate(0 3.5)"/>
+      <path d="M38,66a9,9 0,1 1,18 0a9,9 0,1 1,-18 0z M49,60a13,13 0,1 1,26 0a13,13 0,1 1,-26 0z M67,68a8,8 0,1 1,16 0a8,8 0,1 1,-16 0z M33,68h45a8,8 0,0 1,0 16h-45a8,8 0,0 1,0 -16z" fill="url(#cloud)"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Program:   weather-app
+  File:      colors.xml
+  Created:   2026-12-02
+  Copyright (C) 2026 Dmitriy Eliseev
+  SPDX-License-Identifier: MIT
+-->
+<resources>
+    <color name="window_bg">#0f1318</color>
+    <color name="icon_bg">#dff1ff</color>
+</resources>

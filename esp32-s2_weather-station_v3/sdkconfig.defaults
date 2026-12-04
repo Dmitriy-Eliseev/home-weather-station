@@ -1,0 +1,46 @@
+# sdkconfig.defaults - esp32-s2_weather-station_v3
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+# esp32-s2_weather-station_v3, ESP-IDF 5.1.x
+CONFIG_IDF_TARGET="esp32s2"
+
+# Флэш 2 МБ, своя таблица разделов (приложение 1.75 МБ, без OTA)
+CONFIG_ESPTOOLPY_FLASHSIZE_2MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# Консоль через USB (как в прежней прошивке)
+CONFIG_ESP_CONSOLE_USB_CDC=y
+
+# Сторожевые таймеры: зависание задачи = перезагрузка (в старой прошивке PANIC не был включён и таймер лишь печатал предупреждение)
+CONFIG_ESP_TASK_WDT_EN=y
+CONFIG_ESP_TASK_WDT_INIT=y
+CONFIG_ESP_TASK_WDT_PANIC=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=40
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=y
+CONFIG_ESP_INT_WDT=y
+CONFIG_ESP_INT_WDT_TIMEOUT_MS=300
+CONFIG_BOOTLOADER_WDT_ENABLE=y
+CONFIG_ESP_SYSTEM_PANIC_REBOOT_DELAY_SECONDS=1
+CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
+CONFIG_ESP_BROWNOUT_DET=y
+
+# FreeRTOS: тик 10 мс
+CONFIG_FREERTOS_HZ=100
+
+# Wi-Fi: корпоративный режим и лишнее не нужны (меньше размер прошивки)
+# CONFIG_ESP_WIFI_ENTERPRISE_SUPPORT is not set
+
+# SNTP: три сервера, опрос раз в 15 минут (по умолчанию один сервер и час)
+CONFIG_LWIP_SNTP_MAX_SERVERS=3
+CONFIG_LWIP_SNTP_UPDATE_DELAY=900000
+
+# Размер стека главной задачи
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+
+# Оптимизация по размеру
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+
+# Обработчик событий Wi-Fi формирует служебные сообщения: стек побольше (по умолчанию 2304)
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=4096

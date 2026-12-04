@@ -1,0 +1,749 @@
+<!doctype html>
+<!--
+  Program:   weather-station
+  File:      index.html
+  Created:   2026-11-07
+  Copyright (C) 2026 Dmitriy Eliseev
+  SPDX-License-Identifier: MIT
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Погодная станция</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Cdefs%3E%3ClinearGradient id='s' gradientUnits='userSpaceOnUse' x1='54' y1='0' x2='54' y2='108'%3E%3Cstop offset='0' stop-color='%232C96F2'/%3E%3Cstop offset='1' stop-color='%2372C8FF'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' gradientUnits='userSpaceOnUse' x1='62' y1='47' x2='62' y2='84'%3E%3Cstop offset='.35' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23C9E0F7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='108' height='108' rx='24' fill='url(%23s)'/%3E%3Cg transform='translate(54 54) scale(.98) translate(-54 -54)'%3E%3Cpath d='M27.8,56.5L21.8,60M25,46H18M27.8,35.5L21.8,32M35.5,27.8L32,21.8M46,25V18M56.5,27.8L60,21.8M64.2,35.5L70.2,32' fill='none' stroke='%23FFD93B' stroke-width='5.5' stroke-linecap='round'/%3E%3Ccircle cx='46' cy='46' r='16' fill='%23FFB300'/%3E%3Cpath id='k' d='M38,66a9,9 0 1 1 18,0a9,9 0 1 1-18,0zM49,60a13,13 0 1 1 26,0a13,13 0 1 1-26,0zM67,68a8,8 0 1 1 16,0a8,8 0 1 1-16,0zM33,68h45a8,8 0 0 1 0,16h-45a8,8 0 0 1 0-16z' fill='url(%23c)'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f2f4f8; --card:#ffffff; --text:#17202a; --muted:#66727f; --line:#dfe4ea;
+  --accent:#1971c2; --accent-text:#ffffff;
+  --warn-bg:#fff3d6; --warn-text:#7a4b00; --err-bg:#ffe3e3; --err-text:#a61e1e;
+  --c-out:#e8590c; --c-press:#6741d9; --c-hum:#0b7285; --c-in:#c2255c;
+  --grid:rgba(0,0,0,.08); --axis:#66727f;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0f1318; --card:#181e26; --text:#e7ecf2; --muted:#97a3b2; --line:#2a323d;
+    --accent:#4dabf7; --accent-text:#0b1520;
+    --warn-bg:#3a2e12; --warn-text:#ffd9a0; --err-bg:#3d1b1b; --err-text:#ffb3b3;
+    --c-out:#ff922b; --c-press:#9775fa; --c-hum:#3bc9db; --c-in:#f06595;
+    --grid:rgba(255,255,255,.10); --axis:#97a3b2;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+body.noscroll{overflow:hidden}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 16px 48px}
+h1{margin:6px 0 2px;font-size:1.75rem;font-weight:650;letter-spacing:-.01em}
+.range{color:var(--muted);font-size:.92rem;min-height:1.4em}
+.range b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.range.err{color:var(--err-text)}
+
+.tabs,.ranges{display:flex;flex-wrap:wrap;gap:8px}
+.tabs{margin:14px 0 18px}
+.ranges{margin:0 0 14px}
+.btn{appearance:none;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;
+  border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);
+  font:inherit;font-weight:550;line-height:1.2;text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:focus-visible,input:focus-visible,.chartcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.active{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.ranges .btn{padding:9px 14px;font-weight:500}
+.ranges .btn.active{font-weight:600}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.mc{border-top:3px solid var(--mc)}
+.m-out{--mc:var(--c-out)} .m-press{--mc:var(--c-press)} .m-hum{--mc:var(--c-hum)} .m-in{--mc:var(--c-in)}
+
+.now .label{color:var(--muted);font-size:.92rem;margin-bottom:6px}
+.now .val{font-size:2.5rem;font-weight:650;line-height:1.1;font-variant-numeric:tabular-nums}
+.now .unit{margin-left:6px;font-size:1.05rem;font-weight:500;color:var(--muted)}
+
+.sc-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px}
+.sc-title{font-weight:600}
+.sc-unit{color:var(--muted);font-size:.85rem;white-space:nowrap}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.trio .k{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.05em}
+.trio .v{font-size:1.3rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.trio .avg .v{color:var(--mc)}
+
+.fc{margin:4px 0 14px;border-left:4px solid var(--accent)}
+.fc-title{color:var(--muted);font-size:.92rem;margin-bottom:6px}
+.fc-head{font-size:1.4rem;font-weight:650;line-height:1.2;margin-bottom:6px}
+.fc-ico{margin-right:8px}
+.fc-line{margin-bottom:2px}
+.fc-facts{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:6px}
+.fc-facts .k{color:var(--muted);margin-right:4px}
+.fc-facts .sub{color:var(--muted);font-size:.88rem}
+.fc-note,.fc-none{margin-top:12px;color:var(--muted);font-size:.84rem}
+.fc-none{margin-top:0;font-size:.95rem}
+.meta{margin:14px 0;color:var(--muted);font-size:.93rem}
+.meta b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.meta div+div{margin-top:3px}
+.info.card{margin:2px 0 14px}
+.info .main{color:var(--text)}
+.info .main b{font-weight:650}
+.info .sub{color:var(--muted);font-size:.9rem;margin-top:4px}
+.info b{font-variant-numeric:tabular-nums}
+.actions{margin:18px 0 6px}
+.msg{padding:12px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.msg.warn{background:var(--warn-bg);color:var(--warn-text);border-color:transparent;margin-top:12px}
+.msg.err{background:var(--err-bg);color:var(--err-text);border-color:transparent}
+.msg .btn{margin-left:8px;padding:6px 12px}
+
+.custom{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:0 0 14px}
+.field label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+.dfwrap{position:relative}
+.dfwrap input.txt{width:11.5em;padding:10px 42px 10px 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);color:var(--text);font:inherit;font-variant-numeric:tabular-nums}
+.dfwrap .cal{position:absolute;right:2px;top:2px;bottom:2px;width:36px;border:0;border-radius:8px;
+  background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.dfwrap .cal:hover{color:var(--accent)}
+.dfwrap input.hid{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.formerr{flex-basis:100%;color:var(--err-text);font-size:.92rem;min-height:1.2em}
+
+.charts-note{color:var(--muted);font-size:.88rem;margin:14px 0 10px}
+.charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}
+.chartcard{margin:0;padding:12px 12px 6px;cursor:zoom-in}
+.chartcard:hover{border-color:var(--mc)}
+.chartcard figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 4px 6px;font-weight:600}
+.chartcard figcaption small{font-weight:400;color:var(--muted)}
+.chartcard svg{flex:none;color:var(--muted)}
+.chartcard canvas{display:block;width:100%;height:250px}
+
+.overlay{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--bg)}
+.overlay[hidden]{display:none}
+.ov-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;
+  border-bottom:1px solid var(--line);background:var(--card)}
+.ov-title{font-weight:650;font-size:1.05rem}
+.ov-sub{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.ov-close{appearance:none;flex:none;width:42px;height:42px;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);color:var(--text);font-size:1.6rem;line-height:1;cursor:pointer}
+.ov-close:hover{border-color:var(--accent)}
+.ov-body{position:relative;flex:1;min-height:0;padding:6px}
+.ov-body canvas{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);touch-action:none}
+
+@media (max-width:520px){
+  .wrap{padding:12px 12px 40px}
+  h1{font-size:1.5rem}
+  .now .val{font-size:2.2rem}
+  .trio .v{font-size:1.2rem}
+  .btn{padding:9px 13px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Погодная станция</h1>
+    <div class="range" id="range">Загрузка…</div>
+    <nav class="tabs">
+      <button type="button" class="btn" data-tab="now">Погода сейчас</button>
+      <button type="button" class="btn" data-tab="stats">Статистика</button>
+      <a class="btn" id="archive" href="http://192.168.3.100:201/">Архив</a>
+    </nav>
+  </header>
+  <main id="view"></main>
+</div>
+
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ov-title">
+  <div class="ov-head">
+    <div>
+      <div class="ov-title" id="ov-title"></div>
+      <div class="ov-sub" id="ov-sub"></div>
+    </div>
+    <button type="button" class="ov-close" id="ov-close" aria-label="Закрыть">×</button>
+  </div>
+  <div class="ov-body"><canvas id="ov-canvas"></canvas></div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* ---------- Константы ---------- */
+var METRICS = [
+  {key:'out',   title:'Температура на улице',    unit:'°C',         minSpan:2},
+  {key:'press', title:'Атмосферное давление',    unit:'мм рт. ст.', minSpan:2},
+  {key:'hum',   title:'Влажность воздуха',       unit:'%',          minSpan:5},
+  {key:'in',    title:'Температура в помещении', unit:'°C',         minSpan:2}
+];
+var RANGES = [
+  {id:'today',  label:'С начала суток'},
+  {id:'1h',     label:'1 час',    sec:3600},
+  {id:'24h',    label:'24 часа',  sec:86400},
+  {id:'7d',     label:'7 дней',   sec:7*86400},
+  {id:'31d',    label:'31 день',  sec:31*86400},
+  {id:'custom', label:'Ввести период'}
+];
+var STALE_SEC = 330;           // станция шлёт данные раз в 2 минуты
+var FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+var ICON_EXPAND = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+var ICON_CAL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>';
+
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var view = $('#view');
+var S = {info:null, skew:0, token:0, st:null, charts:[], ov:null, lastLoad:0};
+
+/* ---------- Форматирование ---------- */
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function fmtDate(ts) { var d = new Date(ts * 1000); return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear(); }
+function fmtTime(ts) { var d = new Date(ts * 1000); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+function fmtDT(ts) { return fmtDate(ts) + ' ' + fmtTime(ts); }
+function fmtNum(v, dec) {
+  if (v == null || !isFinite(v)) return '—';
+  var s = v.toFixed(dec);
+  if (/^-0(\.0+)?$/.test(s)) s = s.slice(1);
+  return s.replace('-', '−').replace('.', ',');
+}
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(sec));
+  var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  if (d) return d + ' дн.' + (h ? ' ' + h + ' ч' : '');
+  if (h) return h + ' ч' + (m ? ' ' + m + ' мин' : '');
+  if (m) return m + ' мин';
+  return 'меньше минуты';
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+}
+function nowSrv() { return Math.floor(Date.now() / 1000 + S.skew); }   // время сервера
+function isoToRu(iso) { return iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4); }
+function tsToIso(ts) { var d = new Date(ts * 1000); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function parseRu(s) {
+  var m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(String(s).trim());
+  if (!m) return null;
+  var d = +m[1], mo = +m[2], y = +m[3];
+  var dt = new Date(y, mo - 1, d);
+  if (y < 2000 || y > 2099 || dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return y + '-' + pad(mo) + '-' + pad(d);
+}
+function isoStart(iso) { var p = iso.split('-'); return Math.floor(new Date(+p[0], +p[1] - 1, +p[2], 0, 0, 0).getTime() / 1000); }
+function isoEnd(iso)   { var p = iso.split('-'); return Math.floor(new Date(+p[0], +p[1] - 1, +p[2], 23, 59, 59).getTime() / 1000); }
+function fmtBucket(sec) { return sec >= 3600 ? (sec / 3600) + ' ч' : (sec / 60) + ' мин'; }
+
+/* ---------- API ---------- */
+function api(path, params) {
+  var url = path + (params ? '?' + new URLSearchParams(params).toString() : '');
+  var ctl = new AbortController();
+  var timer = setTimeout(function () { ctl.abort(); }, 20000);
+  return fetch(url, {cache:'no-store', signal:ctl.signal}).then(function (r) {
+    return r.json().catch(function () { return null; }).then(function (j) {
+      if (!r.ok) throw new Error((j && j.error) || ('Ошибка HTTP ' + r.status));
+      return j;
+    });
+  }).catch(function (e) {
+    if (e && e.name === 'AbortError') throw new Error('Превышено время ожидания ответа сервера');
+    if (e instanceof TypeError) throw new Error('Нет связи с сервером');
+    throw e;
+  }).then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
+}
+
+/* ---------- Маршрутизация (состояние хранится в #hash) ---------- */
+function parseHash() {
+  var p = location.hash.replace(/^#/, '').split('/').filter(Boolean);
+  var st = {tab:'now', range:null, c1:null, c2:null, charts:false};
+  if (p[0] !== 'stats') return st;
+  st.tab = 'stats';
+  var rest = p.slice(1);
+  if (rest.length && RANGES.some(function (r) { return r.id === rest[0]; })) {
+    st.range = rest[0];
+    if (st.range === 'custom' && /^\d{4}-\d{2}-\d{2}$/.test(rest[1] || '') && /^\d{4}-\d{2}-\d{2}$/.test(rest[2] || '')) {
+      st.c1 = rest[1]; st.c2 = rest[2];
+    }
+    st.charts = rest[rest.length - 1] === 'charts';
+  }
+  return st;
+}
+function buildHash(st) {
+  if (st.tab !== 'stats') return '#now';
+  var h = '#stats';
+  if (st.range) {
+    h += '/' + st.range;
+    if (st.range === 'custom' && st.c1 && st.c2) h += '/' + st.c1 + '/' + st.c2;
+    if (st.charts) h += '/charts';
+  }
+  return h;
+}
+function go(h) { if (location.hash === h) render(false); else location.hash = h; }
+
+/* ---------- Шапка ---------- */
+function renderRange() {
+  var el = $('#range'), i = S.info;
+  el.className = 'range';
+  if (!i) return;
+  if (i.min == null) el.textContent = 'В базе пока нет данных';
+  else el.innerHTML = 'Данные в базе: с <b>' + fmtDT(i.min) + '</b> по <b>' + fmtDT(i.max) + '</b>';
+}
+function loadInfo() {
+  return api('/api/info').then(function (i) {
+    S.info = i; S.skew = i.now - Date.now() / 1000; renderRange(); return i;
+  }, function (e) {
+    S.info = null;
+    var el = $('#range'); el.className = 'range err'; el.textContent = e.message;
+    throw e;
+  });
+}
+function setActiveTab(tab) {
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs [data-tab]'), function (b) {
+    b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+  });
+}
+
+/* ---------- Отрисовка страниц ---------- */
+function errorHtml(e) {
+  return '<div class="msg err">' + esc(e.message || e) + ' <button type="button" class="btn" id="retry">Повторить</button></div>';
+}
+
+async function render(silent) {
+  var token = ++S.token, st = parseHash();
+  S.st = st;
+  setActiveTab(st.tab);
+  if (!silent) {
+    closeOverlay(); destroyCharts();
+    view.innerHTML = '<div class="msg">Загрузка…</div>';
+  }
+  try {
+    await loadInfo();
+    if (token !== S.token) return;
+    if (st.tab === 'now') await showNow(token);
+    else await showStats(token, st, silent);
+    S.lastLoad = Date.now();
+  } catch (e) {
+    if (token !== S.token || silent) return;
+    view.innerHTML = errorHtml(e);
+    var rb = $('#retry'); if (rb) rb.onclick = function () { render(false); };
+  }
+}
+
+async function showNow(token) {
+  var res = await Promise.all([api('/api/latest'), api('/api/forecast').catch(function () { return null; })]);
+  var r = res[0], fc = res[1];
+  if (token !== S.token) return;
+  if (r.ts == null) { view.innerHTML = '<div class="msg">В базе пока нет данных.</div>'; return; }
+  var age = nowSrv() - r.ts;
+  var h = '<div class="grid now">' + METRICS.map(function (m) {
+    return '<div class="card mc m-' + m.key + '"><div class="label">' + m.title + '</div>' +
+      '<div class="val">' + fmtNum(r[m.key], 2) + '<span class="unit">' + m.unit + '</span></div></div>';
+  }).join('') + '</div>';
+  h += '<div class="meta"><div>Время измерения: <b>' + fmtDT(r.ts) + '</b>' +
+       (age >= 0 ? ' (' + (age < 60 ? 'только что' : fmtDur(age) + ' назад') + ')' : '') + '</div></div>';
+  if (age > STALE_SEC) {
+    h += '<div class="msg warn">Данные устарели: новых измерений нет уже ' + fmtDur(age) +
+         '. Возможно, станция выключена или потеряла связь с сетью.</div>';
+  }
+  h += forecastHtml(fc);
+  view.innerHTML = h;
+}
+
+var FC_ICON = {storm:'⛈️', rain:'🌧️', snow:'🌨️', sleet:'🌨️', cloudy:'☁️', partly:'⛅', clear:'☀️'};
+function forecastHtml(fc) {
+  if (!fc) return '';
+  var h = '<section class="card fc"><div class="fc-title">Прогноз на ближайшие часы</div>';
+  if (!fc.ok) {
+    var why = String(fc.reason || 'прогноз недоступен');
+    return h + '<div class="fc-none">Прогноз недоступен: ' + esc(why.charAt(0).toLowerCase() + why.slice(1)) + '.</div></section>';
+  }
+  var arrow = fc.press_change <= -2.5 ? '⇊' : fc.press_change <= -0.3 ? '↓' : fc.press_change < 0.3 ? '→' : fc.press_change < 2.5 ? '↑' : '⇈';
+  var sign = function (v) { return (v > 0 ? '+' : '') + fmtNum(v, 1); };
+  h += '<div class="fc-head"><span class="fc-ico" aria-hidden="true">' + (FC_ICON[fc.code] || '') + '</span>' + esc(fc.title) + '</div>';
+  h += '<div class="fc-line">' + esc(fc.text) + '</div>';
+  h += (fc.notes || []).map(function (n) { return '<div class="fc-line">' + esc(n) + '</div>'; }).join('');
+  h += '<div class="fc-facts"><div><span class="k">Давление</span> ' + arrow + ' ' + esc(fc.trend) +
+       ' <span class="sub">(' + sign(fc.press_change) + ' мм рт. ст. за 3 ч)</span></div>';
+  if (fc.temp_change != null) {
+    h += '<div><span class="k">Температура на улице</span> ' + (fc.temp_change >= 0.5 ? 'растёт' : fc.temp_change <= -0.5 ? 'падает' : 'почти не меняется') +
+         ' <span class="sub">(' + sign(fc.temp_change) + ' °C за 3 ч)</span></div>';
+  }
+  return h + '</div><div class="fc-note">Упрощённый прогноз по показаниям одной станции (давление и температура на улице), основан на данных за последние ' +
+         fmtNum(fc.hours, 1) + ' ч. Точность ограничена, воспринимайте его как подсказку.</div></section>';
+}
+
+function periodFor(st) {
+  var now = nowSrv(), i;
+  if (st.range === 'today') { var d = new Date(now * 1000); d.setHours(0, 0, 0, 0); return {from:Math.floor(d.getTime() / 1000), to:now}; }
+  if (st.range === 'custom') return st.c1 && st.c2 ? {from:isoStart(st.c1), to:isoEnd(st.c2)} : null;
+  for (i = 0; i < RANGES.length; i++) if (RANGES[i].id === st.range && RANGES[i].sec) return {from:now - RANGES[i].sec, to:now};
+  return null;
+}
+
+function shellHtml(st) {
+  var h = '<div class="ranges">' + RANGES.map(function (r) {
+    return '<button type="button" class="btn' + (st.range === r.id ? ' active' : '') + '" data-range="' + r.id + '">' + r.label + '</button>';
+  }).join('') + '</div>';
+  if (st.range === 'custom') {
+    var i = S.info || {}, v1, v2;
+    if (st.c1 && st.c2) { v1 = isoToRu(st.c1); v2 = isoToRu(st.c2); }
+    else { v1 = fmtDate(i.min != null ? i.min : nowSrv()); v2 = fmtDate(i.max != null ? i.max : nowSrv()); }
+    h += '<form class="custom" id="cform" novalidate>' + dateField('d1', 'Начальная дата', v1) + dateField('d2', 'Конечная дата', v2) +
+         '<button type="submit" class="btn active">Показать</button><div class="formerr" id="formerr" role="alert"></div></form>';
+  }
+  return h + '<div id="result"></div>';
+}
+function dateField(id, label, value) {
+  return '<div class="field"><label for="' + id + '">' + label + '</label><div class="dfwrap">' +
+    '<input class="txt" type="text" id="' + id + '" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="ДД.ММ.ГГГГ" value="' + esc(value) + '">' +
+    '<button type="button" class="cal" data-for="' + id + '" aria-label="Выбрать дату в календаре">' + ICON_CAL + '</button>' +
+    '<input class="hid" type="date" id="p-' + id + '" tabindex="-1" aria-hidden="true"></div></div>';
+}
+
+function wireShell(st) {
+  Array.prototype.forEach.call(view.querySelectorAll('[data-range]'), function (b) {
+    b.onclick = function () {
+      var id = b.getAttribute('data-range');
+      go(buildHash({tab:'stats', range:id, c1:null, c2:null, charts:false}));
+    };
+  });
+  var form = $('#cform');
+  if (!form) return;
+  ['d1', 'd2'].forEach(function (id) {
+    var inp = $('#' + id), pick = $('#p-' + id);
+    inp.addEventListener('input', function () {
+      var v = inp.value.replace(/\D/g, '').slice(0, 8), o = v;
+      if (v.length > 4) o = v.slice(0, 2) + '.' + v.slice(2, 4) + '.' + v.slice(4);
+      else if (v.length > 2) o = v.slice(0, 2) + '.' + v.slice(2);
+      inp.value = o;
+    });
+    $('[data-for="' + id + '"]').onclick = function () {
+      var iso = parseRu(inp.value); if (iso) pick.value = iso;
+      if (S.info && S.info.min != null) { pick.min = tsToIso(S.info.min); pick.max = tsToIso(Math.max(S.info.max, nowSrv())); }
+      try { if (pick.showPicker) { pick.showPicker(); return; } } catch (e) { /* ниже запасной вариант */ }
+      pick.focus(); pick.click();
+    };
+    pick.addEventListener('change', function () { if (pick.value) inp.value = isoToRu(pick.value); });
+  });
+  form.onsubmit = function (ev) {
+    ev.preventDefault();
+    var a = parseRu($('#d1').value), b = parseRu($('#d2').value), err = $('#formerr');
+    if (!a || !b) { err.textContent = 'Введите даты в формате ДД.ММ.ГГГГ (например, ' + fmtDate(nowSrv()) + ').'; return; }
+    if (a > b) { err.textContent = 'Начальная дата позже конечной.'; return; }
+    err.textContent = '';
+    go(buildHash({tab:'stats', range:'custom', c1:a, c2:b, charts:false}));
+  };
+}
+
+function statsHtml(r, p) {
+  var h = '<div class="card info"><div class="main">Фактический диапазон данных: с <b>' + fmtDT(r.first) +
+    '</b> по <b>' + fmtDT(r.last) + '</b></div><div class="sub">Измерений: ' + r.count +
+    '. Запрошенный период: с ' + fmtDT(p.from) + ' по ' + fmtDT(p.to) + '</div></div>';
+  h += '<div class="grid">' + METRICS.map(function (m) {
+    var s = r[m.key];
+    return '<div class="card mc m-' + m.key + '"><div class="sc-head"><span class="sc-title">' + m.title +
+      '</span><span class="sc-unit">' + m.unit + '</span></div><div class="trio">' +
+      '<div><div class="k">Мин</div><div class="v">' + fmtNum(s.min, 2) + '</div></div>' +
+      '<div class="avg"><div class="k">Среднее</div><div class="v">' + fmtNum(s.avg, 2) + '</div></div>' +
+      '<div><div class="k">Макс</div><div class="v">' + fmtNum(s.max, 2) + '</div></div></div></div>';
+  }).join('') + '</div>';
+  h += '<div class="actions"><button type="button" class="btn" id="btn-charts">Графики</button></div><div id="charts"></div>';
+  return h;
+}
+
+async function showStats(token, st, silent) {
+  var p = periodFor(st);
+  if (!silent) {
+    view.innerHTML = shellHtml(st);
+    $('#result').innerHTML = p ? '<div class="msg">Загрузка…</div>' : (st.range === 'custom' ? '' : '<div class="meta">Выберите период.</div>');
+    wireShell(st);
+  }
+  if (!p) return;
+  var reqs = [api('/api/stats', {from:p.from, to:p.to})];
+  if (st.charts) reqs.push(api('/api/series', {from:p.from, to:p.to}));
+  var res = await Promise.all(reqs);
+  if (token !== S.token) return;
+  if (silent) { view.innerHTML = shellHtml(st); wireShell(st); }
+  var r = res[0], box = $('#result');
+  if (!r.count) {
+    box.innerHTML = '<div class="msg">За выбранный период данных нет.<div class="meta">Запрошенный период: с ' +
+      fmtDT(p.from) + ' по ' + fmtDT(p.to) + '</div></div>';
+    return;
+  }
+  box.innerHTML = statsHtml(r, p);
+  var btn = $('#btn-charts');
+  if (res[1]) buildCharts(res[1], btn);
+  btn.onclick = async function () {
+    if (S.charts.length) { hideCharts(btn); return; }
+    btn.disabled = true;
+    try {
+      var tk = S.token, series = await api('/api/series', {from:p.from, to:p.to});
+      if (tk !== S.token) return;
+      buildCharts(series, btn);
+    } catch (e) {
+      $('#charts').innerHTML = errorHtml(e);
+    } finally { btn.disabled = false; }
+  };
+}
+
+/* ---------- Графики ---------- */
+function setChartsHash(on) {
+  if (!S.st) return;
+  S.st.charts = on;
+  try { history.replaceState(null, '', buildHash(S.st)); } catch (e) { /* не критично */ }
+}
+function destroyCharts() { S.charts.forEach(function (c) { c.destroy(); }); S.charts = []; }
+function hideCharts(btn) {
+  destroyCharts(); $('#charts').innerHTML = '';
+  btn.textContent = 'Графики'; btn.classList.remove('active'); setChartsHash(false);
+}
+function buildCharts(series, btn) {
+  destroyCharts();
+  var box = $('#charts');
+  var note = series.bucket
+    ? '<div class="charts-note">Точки усреднены по интервалам ' + fmtBucket(series.bucket) +
+      '; затенённая область показывает минимум и максимум внутри интервала. Нажмите на график, чтобы раскрыть его на весь экран.</div>'
+    : '<div class="charts-note">Нажмите на график, чтобы раскрыть его на весь экран.</div>';
+  box.innerHTML = note + '<div class="grid charts">' + METRICS.map(function (m) {
+    return '<figure class="card chartcard mc m-' + m.key + '" tabindex="0" role="button" data-key="' + m.key +
+      '" aria-label="' + m.title + ': раскрыть график"><figcaption><span>' + m.title +
+      ' <small>' + m.unit + '</small></span>' + ICON_EXPAND + '</figcaption><canvas></canvas></figure>';
+  }).join('') + '</div>';
+  METRICS.forEach(function (m) {
+    var fig = box.querySelector('[data-key="' + m.key + '"]');
+    var ds = {t:series.t, avg:series[m.key].avg, min:series[m.key].min, max:series[m.key].max, bucket:series.bucket};
+    S.charts.push(makeChart(fig.querySelector('canvas'), ds, m, {}));
+    var open = function () { openOverlay(m, ds); };
+    fig.addEventListener('click', open);
+    fig.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+  btn.textContent = 'Скрыть графики'; btn.classList.add('active'); setChartsHash(true);
+  S.charts.forEach(function (c) { c.redraw(); });
+}
+
+function niceTicks(lo, hi, n) {
+  var raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+  var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag;
+  var dec = Math.max(0, -Math.floor(Math.log10(step) + 1e-9)), ticks = [];
+  for (var v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step) ticks.push(+v.toFixed(dec + 2));
+  return {ticks:ticks, dec:dec};
+}
+function timeTicks(t0, t1, px) {
+  var steps = [60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800, 1209600, 2592000];
+  var span = t1 - t0, step = steps[steps.length - 1], i, ticks = [];
+  for (i = 0; i < steps.length; i++) if (span / steps[i] <= px) { step = steps[i]; break; }
+  if (step < 86400) {
+    var off = -new Date(t0 * 1000).getTimezoneOffset() * 60;
+    for (var t = Math.ceil((t0 + off) / step) * step - off; t <= t1; t += step) ticks.push(t);
+  } else {
+    var d = new Date(t0 * 1000); d.setHours(0, 0, 0, 0);
+    if (d.getTime() / 1000 < t0) d.setDate(d.getDate() + 1);
+    var days = step / 86400;
+    for (; d.getTime() / 1000 <= t1; d.setDate(d.getDate() + days)) ticks.push(d.getTime() / 1000);
+  }
+  return {ticks:ticks, step:step};
+}
+
+function draw(ch) {
+  var c = ch.canvas, W = c.clientWidth, H = c.clientHeight;
+  if (!W || !H) return;
+  var dpr = window.devicePixelRatio || 1, cw = Math.round(W * dpr), chh = Math.round(H * dpr);
+  if (c.width !== cw || c.height !== chh) { c.width = cw; c.height = chh; }
+  var ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  var cs = getComputedStyle(document.documentElement);
+  var col = cs.getPropertyValue('--c-' + ch.m.key).trim(), grid = cs.getPropertyValue('--grid').trim(),
+      axis = cs.getPropertyValue('--axis').trim(), txt = cs.getPropertyValue('--text').trim(),
+      cardc = cs.getPropertyValue('--card').trim(), line = cs.getPropertyValue('--line').trim();
+  var fs = ch.big ? 13 : 11;
+  ctx.font = fs + 'px ' + FONT;
+  var ds = ch.ds, n = ds.t.length, i;
+
+  var lo = Infinity, hi = -Infinity;
+  for (i = 0; i < n; i++) {
+    var a = ds.avg[i]; if (a == null) continue;
+    var l = ds.min && ds.min[i] != null ? ds.min[i] : a, h = ds.max && ds.max[i] != null ? ds.max[i] : a;
+    if (l < lo) lo = l; if (h > hi) hi = h;
+  }
+  if (!isFinite(lo)) {
+    ctx.fillStyle = axis; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('Нет данных', W / 2, H / 2); ch.geom = null; return;
+  }
+  var span = hi - lo;
+  if (span < ch.m.minSpan) { var mid = (hi + lo) / 2; lo = mid - ch.m.minSpan / 2; hi = mid + ch.m.minSpan / 2; span = ch.m.minSpan; }
+  lo -= span * 0.08; hi += span * 0.08;
+  if (ch.m.key === 'hum') { lo = Math.max(0, lo); hi = Math.min(100, hi); }
+
+  var top = 12, bottom = fs * 2 + 14, right = 14, plotH = H - top - bottom;
+  var yt = niceTicks(lo, hi, Math.max(3, Math.floor(plotH / (ch.big ? 55 : 42))));
+  var yl = yt.ticks.map(function (v) { return fmtNum(v, yt.dec); }), lw = 0;
+  yl.forEach(function (s) { lw = Math.max(lw, ctx.measureText(s).width); });
+  var left = Math.ceil(lw) + 14, plotW = W - left - right;
+  if (plotW < 40 || plotH < 40) return;
+
+  var t0 = ds.t[0], t1 = ds.t[n - 1];
+  if (t1 - t0 < 120) { t0 -= 60; t1 += 60; }
+  var X = function (t) { return left + (t - t0) / (t1 - t0) * plotW; };
+  var Y = function (v) { return top + (hi - v) / (hi - lo) * plotH; };
+  ch.geom = {left:left, top:top, plotW:plotW, plotH:plotH, t0:t0, t1:t1};
+
+  // сетка и подписи по Y
+  ctx.lineWidth = 1; ctx.strokeStyle = grid; ctx.fillStyle = axis; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.beginPath();
+  yt.ticks.forEach(function (v, k) {
+    var y = Math.round(Y(v)) + .5; ctx.moveTo(left, y); ctx.lineTo(left + plotW, y);
+  });
+  ctx.stroke();
+  yt.ticks.forEach(function (v, k) { ctx.fillText(yl[k], left - 8, Y(v)); });
+
+  // сетка и подписи по X
+  var xt = timeTicks(t0, t1, Math.max(2, Math.floor(plotW / (ch.big ? 96 : 84))));
+  ctx.textBaseline = 'top';
+  ctx.beginPath();
+  xt.ticks.forEach(function (t) { var x = Math.round(X(t)) + .5; ctx.moveTo(x, top); ctx.lineTo(x, top + plotH); });
+  ctx.stroke();
+  ctx.fillStyle = axis;
+  xt.ticks.forEach(function (t, k) {
+    var d = new Date(t * 1000), x = X(t), l1, l2 = null;
+    if (xt.step >= 86400) l1 = fmtDate(t);
+    else { l1 = pad(d.getHours()) + ':' + pad(d.getMinutes()); if (k === 0 || (d.getHours() === 0 && d.getMinutes() === 0)) l2 = fmtDate(t); }
+    var w1 = ctx.measureText(l1).width, cx = Math.min(Math.max(x, left + w1 / 2 - 6), W - w1 / 2 - 2);
+    ctx.textAlign = 'center'; ctx.fillText(l1, cx, top + plotH + 6);
+    if (l2) { var w2 = ctx.measureText(l2).width; ctx.fillText(l2, Math.min(Math.max(x, left + w2 / 2 - 6), W - w2 / 2 - 2), top + plotH + 6 + fs + 3); }
+  });
+  ctx.strokeStyle = axis; ctx.globalAlpha = .5;
+  ctx.beginPath(); ctx.moveTo(left, top + plotH + .5); ctx.lineTo(left + plotW, top + plotH + .5); ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // сегменты (разрыв линии, если станция молчала)
+  var gap = Math.max((ds.bucket || 0) * 2.5, 330), segs = [], cur = null;
+  for (i = 0; i < n; i++) {
+    if (ds.avg[i] == null) { cur = null; continue; }
+    if (cur && ds.t[i] - ds.t[cur[cur.length - 1]] > gap) cur = null;
+    if (!cur) { cur = []; segs.push(cur); }
+    cur.push(i);
+  }
+  ctx.save();
+  ctx.beginPath(); ctx.rect(left, top - 2, plotW, plotH + 4); ctx.clip();
+  // область мин..макс
+  if (ds.min && ds.max) {
+    ctx.fillStyle = col; ctx.globalAlpha = .18;
+    segs.forEach(function (sg) {
+      if (sg.length < 2) return;
+      ctx.beginPath();
+      sg.forEach(function (j, k) { var v = ds.max[j] != null ? ds.max[j] : ds.avg[j]; k ? ctx.lineTo(X(ds.t[j]), Y(v)) : ctx.moveTo(X(ds.t[j]), Y(v)); });
+      for (var k = sg.length - 1; k >= 0; k--) { var j = sg[k], v = ds.min[j] != null ? ds.min[j] : ds.avg[j]; ctx.lineTo(X(ds.t[j]), Y(v)); }
+      ctx.closePath(); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+  // линия
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = ch.big ? 2.5 : 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  var dots = n * 8 < plotW;
+  segs.forEach(function (sg) {
+    ctx.beginPath();
+    sg.forEach(function (j, k) { k ? ctx.lineTo(X(ds.t[j]), Y(ds.avg[j])) : ctx.moveTo(X(ds.t[j]), Y(ds.avg[j])); });
+    ctx.stroke();
+    if (dots || sg.length === 1) sg.forEach(function (j) { ctx.beginPath(); ctx.arc(X(ds.t[j]), Y(ds.avg[j]), ch.big ? 3 : 2.4, 0, 6.2832); ctx.fill(); });
+  });
+  ctx.restore();
+
+  // подсказка при наведении
+  var hv = ch.hover;
+  if (hv >= 0 && hv < n && ds.avg[hv] != null) {
+    var hx = X(ds.t[hv]), hy = Y(ds.avg[hv]);
+    ctx.strokeStyle = axis; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(Math.round(hx) + .5, top); ctx.lineTo(Math.round(hx) + .5, top + plotH); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = col; ctx.strokeStyle = cardc; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, 6.2832); ctx.fill(); ctx.stroke();
+    var lines = [fmtDT(ds.t[hv]), (ds.min ? 'Среднее: ' : '') + fmtNum(ds.avg[hv], 2) + ' ' + ch.m.unit];
+    if (ds.min && ds.min[hv] != null && ds.max[hv] != null) lines.push('Мин ' + fmtNum(ds.min[hv], 2) + ' · Макс ' + fmtNum(ds.max[hv], 2));
+    var bw = 0, lh = fs + 5;
+    lines.forEach(function (s) { bw = Math.max(bw, ctx.measureText(s).width); });
+    bw += 16; var bh = lines.length * lh + 8;
+    var bx = hx + 12 + bw > W - 4 ? hx - 12 - bw : hx + 12; if (bx < 4) bx = 4;
+    var by = Math.min(Math.max(hy - bh / 2, top), top + plotH - bh);
+    ctx.fillStyle = cardc; ctx.strokeStyle = line; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.rect(bx + .5, by + .5, bw, bh); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = txt; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    lines.forEach(function (s, k) {
+      if (k === 0) ctx.fillStyle = axis; else ctx.fillStyle = txt;
+      ctx.fillText(s, bx + 8, by + 5 + k * lh);
+    });
+  }
+}
+
+function makeChart(canvas, ds, m, opts) {
+  var ch = {canvas:canvas, ds:ds, m:m, big:!!opts.big, hover:-1, geom:null, raf:0};
+  ch.redraw = function () { cancelAnimationFrame(ch.raf); ch.raf = 0; draw(ch); };
+  ch.schedule = function () { if (!ch.raf) ch.raf = requestAnimationFrame(function () { ch.raf = 0; draw(ch); }); };
+  function setHover(px) {
+    var g = ch.geom, best = -1;
+    if (g && px >= g.left - 8 && px <= g.left + g.plotW + 8) {
+      var t = g.t0 + (px - g.left) / g.plotW * (g.t1 - g.t0), bd = Infinity;
+      for (var i = 0; i < ds.t.length; i++) {
+        if (ds.avg[i] == null) continue;
+        var d = Math.abs(ds.t[i] - t);
+        if (d < bd) { bd = d; best = i; } else if (d > bd) break;
+      }
+    }
+    if (best !== ch.hover) { ch.hover = best; ch.schedule(); }
+  }
+  var onMove = function (e) { setHover(e.clientX - canvas.getBoundingClientRect().left); };
+  var onLeave = function () { setHover(-1e9); };
+  var onTouch = function (e) { if (e.touches.length) setHover(e.touches[0].clientX - canvas.getBoundingClientRect().left); };
+  canvas.addEventListener('mousemove', onMove);
+  canvas.addEventListener('mouseleave', onLeave);
+  if (ch.big) { canvas.addEventListener('touchstart', onTouch, {passive:true}); canvas.addEventListener('touchmove', onTouch, {passive:true}); }
+  ch.destroy = function () {
+    cancelAnimationFrame(ch.raf);
+    canvas.removeEventListener('mousemove', onMove); canvas.removeEventListener('mouseleave', onLeave);
+    canvas.removeEventListener('touchstart', onTouch); canvas.removeEventListener('touchmove', onTouch);
+  };
+  return ch;
+}
+
+/* ---------- Полноэкранный график ---------- */
+var overlay = $('#overlay'), ovCanvas = $('#ov-canvas');
+function openOverlay(m, ds) {
+  closeOverlay();
+  $('#ov-title').textContent = m.title + ', ' + m.unit;
+  $('#ov-sub').textContent = ds.t.length ? fmtDT(ds.t[0]) + ' — ' + fmtDT(ds.t[ds.t.length - 1]) +
+    (ds.bucket ? ' · среднее за ' + fmtBucket(ds.bucket) : '') : '';
+  overlay.hidden = false; document.body.classList.add('noscroll');
+  S.ov = makeChart(ovCanvas, ds, m, {big:true});
+  requestAnimationFrame(function () { if (S.ov) S.ov.redraw(); });
+  $('#ov-close').focus();
+}
+function closeOverlay() {
+  if (overlay.hidden) return;
+  overlay.hidden = true; document.body.classList.remove('noscroll');
+  if (S.ov) { S.ov.destroy(); S.ov = null; }
+}
+$('#ov-close').addEventListener('click', closeOverlay);
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOverlay(); });
+
+function redrawAll() {
+  S.charts.forEach(function (c) { c.redraw(); });
+  if (S.ov) S.ov.redraw();
+}
+var rsT = 0;
+window.addEventListener('resize', function () { clearTimeout(rsT); rsT = setTimeout(redrawAll, 100); });
+if (window.matchMedia) {
+  var mq = window.matchMedia('(prefers-color-scheme: dark)');
+  if (mq.addEventListener) mq.addEventListener('change', redrawAll);
+}
+
+/* ---------- Запуск ---------- */
+$('#archive').href = 'http://' + location.hostname + ':201/';
+Array.prototype.forEach.call(document.querySelectorAll('.tabs [data-tab]'), function (b) {
+  b.onclick = function () { go(b.getAttribute('data-tab') === 'now' ? '#now' : '#stats'); };
+});
+window.addEventListener('hashchange', function () { render(false); });
+
+// Автообновление: «Погода сейчас» - раз в 30 с, относительные периоды статистики - раз в 2 мин
+function tick() {
+  if (document.hidden || !overlay.hidden || !S.st) return;
+  var st = S.st, age = Date.now() - S.lastLoad;
+  if (st.tab === 'now' && age > 25000) render(true);
+  else if (st.tab === 'stats' && st.range && st.range !== 'custom' && age > 115000) render(true);
+}
+setInterval(tick, 30000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+
+render(false);
+})();
+</script>
+</body>
+</html>

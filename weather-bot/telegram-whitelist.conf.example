@@ -1,0 +1,15 @@
+# telegram-whitelist.conf.example - weather-bot
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+# /etc/telegram-whitelist.conf — белый список weather-bot
+#
+# По одному числовому Telegram ID в строке. После ID можно написать комментарий.
+# Все остальные пользователи бота игнорируются без ответа.
+# Файл перечитывается автоматически, перезапускать бота после правок не нужно.
+#
+# Свой ID можно узнать у бота @userinfobot. Если неизвестный пользователь написал боту,
+# его ID появится в журнале: journalctl -u weather-bot | grep "вне белого списка"
+#
+# Пример:
+# 123456789   # Дмитрий

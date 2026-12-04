@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Program:   weather-app
+  File:      themes.xml
+  Created:   2026-12-02
+  Copyright (C) 2026 Dmitriy Eliseev
+  SPDX-License-Identifier: MIT
+-->
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_bg</item>
+    </style>
+</resources>

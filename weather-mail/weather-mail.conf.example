@@ -1,0 +1,111 @@
+# weather-mail.conf.example - weather-mail
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+# /etc/weather-mail.conf - настройки weather-mail
+#
+# Файл содержит пароль: права 600, владелец root (Makefile это делает сам).
+# Комментарии - только на отдельных строках (символ # в начале строки);
+# в конце строки со значением # считается частью значения.
+# После изменения: systemctl reload weather-mail  (или restart).
+
+[mail]
+# Почтовый сервис: gmail | custom
+#
+# gmail - серверы (imap.gmail.com, smtp.gmail.com, SSL) и удаление писем
+#         в Корзину подставляются автоматически; хосты ниже указывать не нужно.
+#
+# Как подключить Gmail:
+#   1. Заведите отдельный ящик для программы (не личный).
+#   2. В аккаунте Google включите двухэтапную аутентификацию.
+#   3. Создайте пароль приложения: https://myaccount.google.com/apppasswords
+#      и вставьте его в password (пробелы в нём можно оставить).
+#      Обычный пароль от аккаунта не подойдёт.
+#   4. Если IMAP в Gmail ещё не включён: Настройки - Пересылка и POP/IMAP.
+#   5. Проверьте вход:  weather-mail --test-mail
+provider = gmail
+
+# username - полный адрес ящика
+# Для Gmail: ваш_ящик@gmail.com
+username = weather-station@example.com
+password = xxxx xxxx xxxx xxxx
+
+# --- Для другого почтового сервиса: provider = custom и параметры ниже
+#imap_host = imap.example.com
+# security: ssl | starttls | none   (для ssl порт по умолчанию 993, иначе 143)
+#imap_security = ssl
+#imap_port = 993
+#imap_folder = INBOX
+#smtp_host = smtp.example.com
+# security: ssl (порт 465) | starttls (порт 587) | none (порт 25)
+#smtp_security = ssl
+#smtp_port = 465
+
+# Как удалять обработанные письма: expunge | trash
+# trash - сначала перенести в Корзину (для gmail по умолчанию; обычное удаление
+# в Gmail лишь архивирует письма, и они копились бы в "Вся почта").
+# Для custom по умолчанию expunge (удаление насовсем).
+#delete_mode = trash
+# Имя папки Корзины (по умолчанию определяется автоматически)
+#trash_folder = [Gmail]/Trash
+
+# Если логин/пароль SMTP отличаются от IMAP:
+#smtp_username =
+#smtp_password =
+
+# Адрес и имя отправителя ответов (по умолчанию - username)
+#from_address = weather-station@example.com
+from_name = Weather Station
+
+
+[general]
+# Белый список адресов (один адрес на строку)
+whitelist_file = /etc/email-whitelist.conf
+
+# Как часто опрашивать ящик, секунд
+poll_interval = 60
+# Письма старше этого возраста удаляются без ответа, часов
+max_age_hours = 6
+# Не более стольких ответов в минуту на один адрес
+rate_limit_per_minute = 10
+
+# Пути
+db_path = /weather_fs/weather_data.db
+reporter_path = /usr/local/bin/weather-reporter
+tmp_dir = /tmp
+archive_dir = /weather_station_archive
+plot_archive_dir = /weather_station_plot_archive
+
+# Начало рабочего дня для команды 5 (HH:MM или HH:MM:SS). Это значение читает и
+# weather-reporter (режим workday), поэтому менять его нужно только здесь.
+workday_start = 06:00
+
+# Через сколько минут без новых записей в БД предупреждать, что данные устарели
+# (станция присылает данные раз в ~2 минуты)
+stale_minutes = 10
+
+# В каких единицах давление хранится в БД: auto | pa | hpa | mmhg
+# auto - определить по значению (>20000 Па, >850 гПа, иначе мм рт. ст.)
+pressure_unit = auto
+
+# Сеть: auto | 4
+# 4 - использовать только IPv4. Нужно, если у сервера нет IPv6-выхода в интернет,
+# но почтовый сервер отдаёт IPv6-адреса: иначе при любом сбое IPv4 в журнале
+# появляется бессмысленное "Network is unreachable" вместо настоящей ошибки.
+ip_version = 4
+# Сколько раз сразу (через 3, 6, 10... секунд) повторить неудачное подключение
+# к почте внутри одного опроса, прежде чем считать это сбоем (0 - не повторять).
+# Одиночные обрывы тогда проходят незаметно; подробности видны при log_level = DEBUG.
+connect_retries = 2
+
+# Прочее (значения по умолчанию)
+#max_messages_per_cycle = 100
+#max_message_kb = 1024
+# Предел размера вложений (архив, отчёт, копия базы данных), МБ
+#max_attachment_mb = 20
+# Если копия базы данных больше этого предела, в неё попадают только самые новые записи
+# (оригинал не меняется); письмо остаётся прежним, факт усечения пишется только в журнал
+#net_timeout = 30
+#reporter_timeout = 60
+# DEBUG | INFO | WARNING | ERROR
+#log_level = INFO

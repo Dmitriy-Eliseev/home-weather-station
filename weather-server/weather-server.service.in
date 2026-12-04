@@ -1,0 +1,54 @@
+# weather-server.service.in - weather-server
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+[Unit]
+Description=Weather station data receiver (TCP 8751 -> SQLite)
+After=local-fs.target network.target
+# База лежит в /weather_fs - дожидаемся её монтирования, если это отдельная файловая система
+RequiresMountsFor=/weather_fs
+# Не прекращать попытки перезапуска никогда
+StartLimitIntervalSec=0
+
+[Service]
+# Type=notify: программа сама сообщает systemd о готовности (READY=1) и из главного
+# цикла регулярно присылает WATCHDOG=1. Зависание цикла = нет сигналов = перезапуск.
+Type=notify
+NotifyAccess=main
+# Все настройки (порт, адрес станции, база и т.д.) - в файле /etc/weather-server.conf
+ExecStart=@BINDIR@/weather-server
+SyslogIdentifier=weather-server
+
+# Файл базы принадлежит этому пользователю, а /weather_fs - каталог с sticky-битом: из-за
+# fs.protected_regular даже root не может открыть в нём чужой файл на запись.
+User=weather_station
+Group=weather_station
+
+# Сторожевой таймер: нет сигнала 60 с - systemd убивает (SIGABRT) и перезапускает сервис.
+WatchdogSec=60
+Restart=always
+RestartSec=5
+TimeoutStartSec=30
+TimeoutStopSec=15
+
+# Лёгкий сервис: жёсткий потолок по памяти и числу задач
+MemoryMax=64M
+TasksMax=8
+
+# Защита: вся файловая система только для чтения, кроме каталога базы данных.
+NoNewPrivileges=yes
+ProtectSystem=strict
+# Если в weather-server.conf указана база вне /weather_fs, добавьте её каталог сюда
+ReadWritePaths=/weather_fs
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,31 @@
+# weather-archive-check.service - weather-archive-daily
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+[Unit]
+Description=weather-archive-check: create the missed archive for yesterday after boot (if power was off at 23:59:55)
+Documentation=man:systemd.special(7)
+# Часы без батарейки после включения неверны, пока не синхронизированы по NTP:
+# служба стартует только после time-sync.target (и после монтирования дисков станции).
+Wants=time-sync.target
+After=time-sync.target
+RequiresMountsFor=/weather_fs /weather_station_archive /weather_station_plot_archive
+
+[Service]
+# Одноразовая задача при каждой загрузке (или вручную: systemctl start weather-archive-check.service).
+Type=oneshot
+ExecStart=@BINDIR@/weather-archive-check
+TimeoutStartSec=30min
+
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+MemoryMax=256M
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

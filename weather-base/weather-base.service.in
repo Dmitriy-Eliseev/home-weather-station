@@ -1,0 +1,55 @@
+# weather-base.service.in - weather-base
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+[Unit]
+Description=Weather station database sync server (port 8753)
+After=network-online.target local-fs.target
+Wants=network-online.target
+# База лежит в /weather_fs - дожидаемся её монтирования, если это отдельная файловая система
+RequiresMountsFor=/weather_fs
+# Не прекращать попытки перезапуска никогда
+StartLimitIntervalSec=0
+
+[Service]
+# Type=notify: программа сама сообщает systemd о готовности (READY=1)
+# и каждые WatchdogSec/3 присылает WATCHDOG=1 из своего рабочего цикла.
+Type=notify
+NotifyAccess=main
+ExecStart=@BINDIR@/weather-base
+
+# Сторожевой таймер: нет сигнала 30 с - systemd убивает (SIGABRT) и перезапускает сервис.
+WatchdogSec=30
+Restart=always
+RestartSec=5
+TimeoutStartSec=30
+TimeoutStopSec=10
+
+Environment=WEATHER_DB=/weather_fs/weather_data.db
+Environment=WEATHER_BASE_PORT=8753
+# Единицы давления в базе (сообщаются приложению): mmhg | hpa | pa | auto
+Environment=WEATHER_PRESSURE_UNIT=mmhg
+
+# Лёгкий сервис: низкий приоритет и потолок по памяти
+Nice=5
+MemoryMax=64M
+TasksMax=16
+
+# Защита и отсутствие записи на накопитель: вся файловая система (включая /tmp)
+# только для чтения, кроме /weather_fs. Запись там нужна лишь SQLite в режиме WAL
+# (служебный файл -shm); сама программа открывает базу строго на чтение.
+# Временные файлы программа не создаёт (SQLite работает в памяти).
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=-/weather_fs
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,28 @@
+# weather-archive-daily.service - weather-archive-daily
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+[Unit]
+Description=weather-archive-daily: daily archives of the weather station (text report and plots)
+Documentation=man:systemd.timer(5)
+RequiresMountsFor=/weather_fs /weather_station_archive /weather_station_plot_archive
+
+[Service]
+# Одноразовая задача: запускается таймером weather-archive-daily.timer (или вручную:
+# systemctl start weather-archive-daily.service), делает два шага и завершается.
+Type=oneshot
+ExecStart=@BINDIR@/weather-archive-daily
+TimeoutStartSec=30min
+
+# Ограничения, чтобы не мешать станции и серверу
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+MemoryMax=256M
+
+# Защита. Для запуска не от root задайте User=/Group= с доступом на чтение
+# к /weather_fs/weather_data.db и на запись в /weather_station_archive и /weather_station_plot_archive.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes

@@ -1,0 +1,5 @@
+build/
+sdkconfig
+sdkconfig.old
+sdkconfig.secrets
+test/test_core

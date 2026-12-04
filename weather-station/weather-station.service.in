@@ -1,0 +1,59 @@
+# weather-station.service.in - weather-station
+# Copyright (C) 2026 Dmitriy Eliseev
+# SPDX-License-Identifier: MIT
+
+[Unit]
+Description=Weather station web interface (port 200)
+Documentation=file://@APP_DIR@/weather_station.py
+After=network-online.target local-fs.target
+Wants=network-online.target
+# База лежит в /weather_fs - дожидаемся её монтирования, если это отдельная файловая система
+RequiresMountsFor=/weather_fs
+# Не прекращать попытки перезапуска никогда
+StartLimitIntervalSec=0
+
+[Service]
+# Type=notify: программа сама сообщает systemd о готовности (READY=1)
+# и регулярно присылает WATCHDOG=1, пока HTTP-сервер реально отвечает.
+Type=notify
+NotifyAccess=main
+ExecStart=@PYTHON@ @APP_DIR@/weather_station.py
+
+# Сторожевой таймер: нет сигнала 60 с - systemd убивает (SIGABRT) и перезапускает сервис.
+WatchdogSec=60
+Restart=always
+RestartSec=5
+TimeoutStartSec=30
+TimeoutStopSec=10
+
+Environment=WEATHER_DB=/weather_fs/weather_data.db
+Environment=WEATHER_PORT=200
+# Единицы давления в базе: mmhg (мм рт. ст.); допустимо также auto | hpa | pa
+Environment=WEATHER_PRESSURE_UNIT=mmhg
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+
+# Лёгкий сервис: низкий приоритет и жёсткий потолок по памяти
+Nice=5
+MemoryMax=150M
+TasksMax=64
+
+# Защита и отсутствие записи на накопитель:
+# вся файловая система (включая /tmp) только для чтения, кроме /weather_fs.
+# Запись в /weather_fs разрешена только на уровне ОС: SQLite в режиме WAL
+# должен иметь доступ к служебному файлу -shm, хотя сама программа
+# открывает базу строго на чтение (mode=ro).
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=-/weather_fs
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target
